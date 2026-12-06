@@ -40,6 +40,9 @@ spec:
             - name: PUBLIC_URL
               valueFrom:
                 configMapKeyRef: { name: routego-environment, key: PUBLIC_URL }
+            - name: Otel__Exporter__Endpoint   # OpenTelemetry -> node-local collector -> ELK (RouteGo.Infra/k8s/observability)
+              valueFrom:
+                configMapKeyRef: { name: routego-environment, key: OTEL_EXPORTER_ENDPOINT, optional: true }
             - name: ASPNETCORE_ENVIRONMENT
               value: "Production"
             - name: DOTNET_gcServer          # workstation GC: less memory per pod

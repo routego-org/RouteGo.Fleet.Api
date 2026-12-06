@@ -6,12 +6,14 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.IdentityModel.Protocols;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
+using OpenTelemetry.Trace;
 // FILLED BY the sibling slice skill — the usings for what it wires below (e.g. using RouteGo.Fleet.Api.Infrastructure.Pgsql;
 // when the first data slice lands). Non-System usings only: System.* sort first (IDE0055).
 using RouteGo.Fleet.Api.Features.Trips.PublishFleetEvents;
 using RouteGo.Fleet.Api.Infrastructure.Messaging;
 using RouteGo.Fleet.Api.Infrastructure.Pgsql;
 using RouteGo.Fleet.Api.Infrastructure;
+using RouteGo.Fleet.Api.Observability;
 using Scalar.AspNetCore;
 
 // Configuration reaches this app through ONE channel in every environment: environment variables,
@@ -71,6 +73,22 @@ if (builder.Environment.IsDevelopment())
 
 builder.Logging.SetMinimumLevel(LogLevel.Information);
 builder.Logging.AddFilter("Microsoft.AspNetCore", frameworkLogLevel);
+
+// Observability: vendor-neutral OpenTelemetry (traces + logs) over OTLP, same wiring as the other
+// services (Observability/AddObservabilityExtensions.cs). On EKS, Otel__Exporter__Endpoint points at the
+// node-local collector, which forwards to the ELK stack; unset (local dev without a backend) -> no-op.
+builder.Services.AddObservability(
+    builder.Configuration, builder.Environment, builder.Logging,
+    configureTracing: tracing =>
+    {
+        tracing.AddAspNetCoreInstrumentation(o =>
+        {
+            o.RecordException = true;
+            o.Filter = ctx => !ctx.Request.Path.StartsWithSegments("/health");
+        });
+        tracing.AddProcessor<PiiRedactingProcessor>();
+        tracing.AddSource("Npgsql"); // database spans, by source name (no driver reference here)
+    });
 
 // Secrets: standard AWS Secrets Manager access (references/secrets.md). ONE fixed name per secret;
 // the SOURCE is the environment — Development reads configuration, everything else Secrets Manager.

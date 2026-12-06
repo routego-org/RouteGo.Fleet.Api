@@ -31,7 +31,8 @@
     <PackageReference Include="FluentValidation" Version="12.1.1" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.12" />
     <!-- OpenAPI + Scalar API docs (references/host-components.md) — one-time setup. -->
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="*" />
+    <!-- 10.0.*, not "*": "*" resolves to 11.x, which only ships net11.0 assets and breaks the net10.0 build. -->
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.*" />
     <!-- Microsoft.OpenApi as a RANGE, not a pinned minor. Two constraints have to hold at once:
          at least what Microsoft.AspNetCore.OpenApi above needs (it floats, and its floor rises —
          10.0.12 requires 2.12), and below 3.0, whose API surface ResponseHeadersTransformer is not
@@ -41,9 +42,17 @@
          warning-as-error here, so a freshly stamped project would not restore, build or scan. The
          range lets NuGet satisfy the parent without a hand-edit, and still refuses 3.x.
          The floor also stays clear of 2.0.0, which carries advisory NU1903 (high). -->
-    <PackageReference Include="Microsoft.OpenApi" Version="[2.12.2,3.0)" />
+    <PackageReference Include="Microsoft.OpenApi" Version="[2.13.0,3.0)" />
     <PackageReference Include="Npgsql" Version="10.0.3" />
     <PackageReference Include="Scalar.AspNetCore" Version="*" />
+    <!-- OpenTelemetry — baked in (references/observability.md). PINNED: OTel .NET has breaking
+         changes across versions, so these do NOT float with Version="*". -->
+    <PackageReference Include="OpenTelemetry" Version="1.15.*" />
+    <PackageReference Include="OpenTelemetry.Api" Version="1.15.*" />
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="1.15.*" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.15.*" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.Http" Version="1.15.*" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.15.*" />
     <!-- Transport / data-access (or the UI "Backend" client) packages are added
          by the sibling slice skill, NOT here. -->
   </ItemGroup>
